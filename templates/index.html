@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgroGuard AI | Leaf & Animal Vision System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #0f172a, #020617 70%);
+            min-height: 100vh;
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.55);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- Navbar -->
+    <nav class="glass sticky top-0 z-50 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <span class="h-3.5 w-3.5 rounded-full bg-emerald-400 shadow-lg shadow-emerald-500/50"></span>
+            <span class="text-xl font-bold tracking-wide bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                AgroGuard AI
+            </span>
+        </div>
+        <div class="flex items-center space-x-4 text-sm font-medium">
+            {% if user %}
+                <span class="text-slate-300">Logged in as <strong class="text-emerald-400">{{ user }}</strong></span>
+                <a href="/stream" class="px-4 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition">Live Stream</a>
+                <a href="/analysis" class="px-4 py-2 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30 transition">Analysis</a>
+                <a href="/logout" class="px-4 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">Logout</a>
+            {% else %}
+                <a href="/auth" class="px-5 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-semibold shadow-lg shadow-emerald-500/25 hover:opacity-90 transition">
+                    Login / Register
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <main class="max-w-6xl mx-auto px-6 py-16">
+        <div class="text-center max-w-3xl mx-auto">
+            <span class="inline-block px-3.5 py-1 mb-4 text-xs font-semibold tracking-wider uppercase rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                ESP32-CAM + Dual YOLO Exclusive Inference
+            </span>
+            <h1 class="text-4xl md:text-5xl font-extrabold leading-tight mb-6">
+                Smart Crop & Wildlife <br/>
+                <span class="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+                    Real-Time Vision Surveillance
+                </span>
+            </h1>
+            <p class="text-slate-300 text-lg leading-relaxed mb-8">
+                An intelligent edge-to-cloud monitoring platform powered by <strong>ESP32-CAM</strong> and sequential dual-model YOLO inference. When a leaf is detected, animal inference is bypassed to save compute; when intruding animals appear, cloud alerts trigger automatically.
+            </p>
+
+            <div class="flex justify-center gap-4">
+                {% if user %}
+                    <a href="/stream" class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold shadow-xl shadow-emerald-500/20 hover:scale-[1.02] transition">
+                        Open Live Stream →
+                    </a>
+                {% else %}
+                    <a href="/auth" class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold shadow-xl shadow-emerald-500/20 hover:scale-[1.02] transition">
+                        Get Started (Login / Register) →
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="grid md:grid-cols-3 gap-6 mt-16">
+            <div class="glass rounded-2xl p-6 hover:border-emerald-500/40 transition">
+                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl mb-4">
+                    🌿
+                </div>
+                <h3 class="text-lg font-bold text-white mb-2">Exclusive Model Gating</h3>
+                <p class="text-sm text-slate-400 leading-relaxed">
+                    Prioritizes leaf detection first. If a leaf is identified, the animal detection pipeline is skipped completely—preventing false overlaps and maximizing FPS.
+                </p>
+            </div>
+
+            <div class="glass rounded-2xl p-6 hover:border-cyan-500/40 transition">
+                <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-xl mb-4">
+                    🐾
+                </div>
+                <h3 class="text-lg font-bold text-white mb-2">Automated Animal Alerts</h3>
+                <p class="text-sm text-slate-400 leading-relaxed">
+                    Detects <strong>dog, cat, horse, deer, sheep,</strong> and <strong>elephant</strong> on live ESP32-CAM video and dispatches real-time status updates to the remote cloud API.
+                </p>
+            </div>
+
+            <div class="glass rounded-2xl p-6 hover:border-amber-500/40 transition">
+                <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl mb-4">
+                    📊
+                </div>
+                <h3 class="text-lg font-bold text-white mb-2">Live Telemetry & History</h3>
+                <p class="text-sm text-slate-400 leading-relaxed">
+                    Fetches remote server data with a single toggle button, stores every entry line-by-line in SQLite, and lets you clear logs anytime.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-slate-500 border-t border-slate-800/70">
+        AgroGuard AI Surveillance System • FastAPI + YOLOv5/v8 + ESP32-CAM
+    </footer>
+</body>
+</html>

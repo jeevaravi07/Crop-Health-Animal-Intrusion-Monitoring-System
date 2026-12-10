@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Telemetry Analysis | AgroGuard AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #0f172a, #020617 75%);
+            min-height: 100vh;
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.58);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="glass sticky top-0 z-50 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+            <a href="/" class="text-xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                AgroGuard AI
+            </a>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700">
+                Telemetry & Logs
+            </span>
+        </div>
+
+        <div class="flex items-center space-x-3 text-sm font-medium">
+            <a href="/stream" class="px-4 py-2 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Live Stream</a>
+            <a href="/analysis" class="px-4 py-2 rounded-lg bg-cyan-500/25 text-cyan-300 border border-cyan-500/40">Analysis</a>
+            <a href="/logout" class="px-4 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">Logout ({{ user }})</a>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-6">
+
+        <!-- Top Control Card -->
+        <div class="glass rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
+            <div>
+                <h1 class="text-xl font-bold text-white">Live IoT Sensor Telemetry & Storage</h1>
+                <p class="text-xs text-slate-400 mt-1">
+                    Source Endpoint: <code class="text-cyan-300">{{ get_api_url }}</code>
+                </p>
+                <p id="fetchStatus" class="text-xs text-emerald-400 mt-1 font-medium">
+                    Status: Idle — Click Start Fetching to pull live sensor values
+                </p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button
+                    id="toggleFetchBtn"
+                    onclick="toggleFetching()"
+                    class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 hover:opacity-95 transition cursor-pointer"
+                >
+                    ▶ Start Fetching
+                </button>
+
+                <button
+                    onclick="deleteAllLogs()"
+                    class="px-5 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-sm transition cursor-pointer"
+                >
+                    🗑 Delete All
+                </button>
+            </div>
+        </div>
+
+        <!-- Latest Parsed Sensor Metric Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div class="glass rounded-2xl p-4 border-t-2 border-amber-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Temperature</span>
+                <div id="cardTemp" class="text-2xl font-bold text-amber-300 mt-1">
+                    {{ latest.temp ~ ' °C' if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-cyan-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Humidity</span>
+                <div id="cardHum" class="text-2xl font-bold text-cyan-300 mt-1">
+                    {{ latest.hum ~ ' %' if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-yellow-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Light Intensity</span>
+                <div id="cardLight" class="text-2xl font-bold text-yellow-300 mt-1">
+                    {{ latest.light ~ ' %' if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-emerald-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Soil Moisture</span>
+                <div id="cardMoisture" class="text-2xl font-bold text-emerald-300 mt-1">
+                    {{ latest.moisture if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-indigo-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Ultrasonic 1 / 2</span>
+                <div id="cardUltra" class="text-lg font-bold text-indigo-300 mt-2">
+                    {{ (latest.ultrasonic1 ~ ' / ' ~ latest.ultrasonic2 ~ ' cm') if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-purple-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Motion</span>
+                <div id="cardMotion" class="text-xl font-bold text-purple-300 mt-1 uppercase">
+                    {{ latest.motion if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-sky-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Pump Status</span>
+                <div id="cardPump" class="text-xl font-bold text-sky-300 mt-1 uppercase">
+                    {{ latest.pump_status if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-rose-400">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Object Status</span>
+                <div id="cardObject" class="text-lg font-bold text-rose-300 mt-1 uppercase">
+                    {{ latest.object_status if latest else '--' }}
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 border-t-2 border-slate-500 col-span-2">
+                <span class="text-xs uppercase text-slate-400 font-semibold">Record ID & Timestamp</span>
+                <div id="cardMeta" class="text-sm font-mono font-semibold text-slate-200 mt-2">
+                    {{ ('ID #' ~ latest.id ~ ' • ' ~ latest.created_at) if latest else 'Waiting for fetch...' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Structured Column Table -->
+        <div class="glass rounded-2xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold text-white">Stored Sensor Readings History</h2>
+                <span id="rowCountBadge" class="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                    Total Rows: {{ logs | length }}
+                </span>
+            </div>
+
+            <div class="overflow-x-auto max-h-[460px] overflow-y-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
+                    <thead class="bg-slate-900/95 text-slate-400 text-xs uppercase sticky top-0">
+                        <tr>
+                            <th class="py-3.5 px-4 border-b border-slate-800">ID</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Temp (°C)</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Humidity (%)</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Light</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Ultrasonic 1</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Ultrasonic 2</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Moisture</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Motion</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Pump</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Object Status</th>
+                            <th class="py-3.5 px-4 border-b border-slate-800">Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody" class="divide-y divide-slate-800/70 text-sm font-mono">
+                        {% if logs %}
+                            {% for row in logs %}
+                            <tr class="hover:bg-slate-800/40 transition">
+                                <td class="py-3 px-4 text-slate-400 font-bold">#{{ row.id }}</td>
+                                <td class="py-3 px-4 text-amber-300">{{ row.temp }}</td>
+                                <td class="py-3 px-4 text-cyan-300">{{ row.hum }}</td>
+                                <td class="py-3 px-4 text-yellow-300">{{ row.light }}</td>
+                                <td class="py-3 px-4 text-indigo-300">{{ row.ultrasonic1 }}</td>
+                                <td class="py-3 px-4 text-indigo-300">{{ row.ultrasonic2 }}</td>
+                                <td class="py-3 px-4 text-emerald-300">{{ row.moisture }}</td>
+                                <td class="py-3 px-4 text-purple-300">{{ row.motion }}</td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-0.5 rounded text-xs font-bold {{ 'bg-emerald-500/20 text-emerald-300' if row.pump_status|lower == 'on' else 'bg-slate-800 text-slate-300' }}">
+                                        {{ row.pump_status }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-0.5 rounded text-xs font-bold {{ 'bg-rose-500/20 text-rose-300' if row.object_status|lower == 'detected' else 'bg-slate-800 text-slate-300' }}">
+                                        {{ row.object_status }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-slate-400 text-xs">{{ row.created_at }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr id="emptyRow">
+                                <td colspan="11" class="py-8 text-center text-slate-500 font-sans">
+                                    No values stored yet. Click <strong>Start Fetching</strong> above to begin.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let isFetching = false;
+        let fetchTimer = null;
+
+        function toggleFetching() {
+            const btn = document.getElementById("toggleFetchBtn");
+            const status = document.getElementById("fetchStatus");
+
+            if (!isFetching) {
+                isFetching = true;
+                btn.textContent = "⏹ Stop Fetching";
+                btn.className = "px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/25 transition cursor-pointer";
+                status.textContent = "Status: Live Fetching Active (every 3 seconds)...";
+
+                fetchRemoteOnce();
+                fetchTimer = setInterval(fetchRemoteOnce, 3000);
+            } else {
+                isFetching = false;
+                if (fetchTimer) clearInterval(fetchTimer);
+                btn.textContent = "▶ Start Fetching";
+                btn.className = "px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 hover:opacity-95 transition cursor-pointer";
+                status.textContent = "Status: Stopped";
+            }
+        }
+
+        async function fetchRemoteOnce() {
+            try {
+                const res = await fetch("/api/fetch_remote");
+                const data = await res.json();
+
+                if (data.ok && data.latest) {
+                    updateLatestCards(data.latest);
+                    renderTableRows(data.logs);
+                } else {
+                    document.getElementById("fetchStatus").textContent = "Error: " + (data.error || "Fetch failed");
+                }
+            } catch (err) {
+                document.getElementById("fetchStatus").textContent = "Network Error: " + err;
+            }
+        }
+
+        function updateLatestCards(item) {
+            document.getElementById("cardTemp").textContent = item.temp + " °C";
+            document.getElementById("cardHum").textContent = item.hum + " %";
+            document.getElementById("cardLight").textContent = item.light + " %";
+            document.getElementById("cardMoisture").textContent = item.moisture;
+            document.getElementById("cardUltra").textContent = item.ultrasonic1 + " / " + item.ultrasonic2 + " cm";
+            document.getElementById("cardMotion").textContent = item.motion;
+            document.getElementById("cardPump").textContent = item.pump_status;
+            document.getElementById("cardObject").textContent = item.object_status;
+            document.getElementById("cardMeta").textContent = "ID #" + item.id + " • " + item.created_at;
+        }
+
+        function renderTableRows(logs) {
+            const tbody = document.getElementById("logsTableBody");
+            const badge = document.getElementById("rowCountBadge");
+            badge.textContent = "Total Rows: " + logs.length;
+
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = `
+                    <tr id="emptyRow">
+                        <td colspan="11" class="py-8 text-center text-slate-500 font-sans">
+                            No values stored yet. Click <strong>Start Fetching</strong> above to begin.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = logs.map(row => {
+                const pumpClass = String(row.pump_status).toLowerCase() === "on"
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-slate-800 text-slate-300";
+                const objClass = String(row.object_status).toLowerCase() === "detected"
+                    ? "bg-rose-500/20 text-rose-300"
+                    : "bg-slate-800 text-slate-300";
+
+                return `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 text-slate-400 font-bold">#${escapeHtml(row.id)}</td>
+                    <td class="py-3 px-4 text-amber-300">${escapeHtml(row.temp)}</td>
+                    <td class="py-3 px-4 text-cyan-300">${escapeHtml(row.hum)}</td>
+                    <td class="py-3 px-4 text-yellow-300">${escapeHtml(row.light)}</td>
+                    <td class="py-3 px-4 text-indigo-300">${escapeHtml(row.ultrasonic1)}</td>
+                    <td class="py-3 px-4 text-indigo-300">${escapeHtml(row.ultrasonic2)}</td>
+                    <td class="py-3 px-4 text-emerald-300">${escapeHtml(row.moisture)}</td>
+                    <td class="py-3 px-4 text-purple-300">${escapeHtml(row.motion)}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded text-xs font-bold ${pumpClass}">
+                            ${escapeHtml(row.pump_status)}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded text-xs font-bold ${objClass}">
+                            ${escapeHtml(row.object_status)}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-slate-400 text-xs">${escapeHtml(row.created_at)}</td>
+                </tr>`;
+            }).join("");
+        }
+
+        async function deleteAllLogs() {
+            const res = await fetch("/api/delete_logs", { method: "POST" });
+            const data = await res.json();
+            if (data.ok) {
+                document.getElementById("cardTemp").textContent = "--";
+                document.getElementById("cardHum").textContent = "--";
+                document.getElementById("cardLight").textContent = "--";
+                document.getElementById("cardMoisture").textContent = "--";
+                document.getElementById("cardUltra").textContent = "--";
+                document.getElementById("cardMotion").textContent = "--";
+                document.getElementById("cardPump").textContent = "--";
+                document.getElementById("cardObject").textContent = "--";
+                document.getElementById("cardMeta").textContent = "All stored records cleared.";
+                renderTableRows([]);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = String(text ?? "");
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

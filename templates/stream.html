@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live ESP32-CAM Stream | AgroGuard AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: radial-gradient(circle at top, #0f172a, #020617 75%);
+            min-height: 100vh;
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.58);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="glass sticky top-0 z-50 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+            <a href="/" class="text-xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                AgroGuard AI
+            </a>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                ESP32: {{ esp32_ip }}
+            </span>
+        </div>
+
+        <div class="flex items-center space-x-3 text-sm font-medium">
+            <a href="/stream" class="px-4 py-2 rounded-lg bg-emerald-500/25 text-emerald-300 border border-emerald-500/40">Live Stream</a>
+            <a href="/analysis" class="px-4 py-2 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Analysis</a>
+            <a href="/logout" class="px-4 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">Logout ({{ user }})</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-6 py-8 grid lg:grid-cols-3 gap-8">
+
+        <!-- Left 2 Columns: Video Feed & Start/Stop Buttons -->
+        <div class="lg:col-span-2 glass rounded-2xl p-6 flex flex-col justify-between shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h1 class="text-xl font-bold text-white">Live ESP32-CAM Detection Feed</h1>
+                    <p id="statusText" class="text-xs text-cyan-400 mt-1">Camera Idle — Click Start to connect ESP32-CAM</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button
+                        id="startBtn"
+                        onclick="startStream()"
+                        class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/25 transition cursor-pointer"
+                    >
+                        ▶ Start Camera
+                    </button>
+                    <button
+                        id="stopBtn"
+                        onclick="stopStream()"
+                        disabled
+                        class="px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-rose-500/25 transition cursor-pointer"
+                    >
+                        ⏹ Stop Camera
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stream Display Frame -->
+            <div class="relative w-full aspect-video bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center">
+                <img
+                    id="videoStream"
+                    src=""
+                    alt="ESP32 Live Stream"
+                    class="hidden w-full h-full object-contain"
+                />
+                <div id="placeholderBox" class="text-center px-6">
+                    <div class="text-4xl mb-3">📷</div>
+                    <p class="text-slate-300 font-semibold">ESP32-CAM Stream is Offline</p>
+                    <p class="text-xs text-slate-500 mt-1">Click <span class="text-emerald-400 font-semibold">Start Camera</span> to connect to {{ esp32_ip }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Live Inference Telemetry & API Update Status -->
+        <div class="space-y-6">
+
+            <!-- Active Detection Card -->
+            <div class="glass rounded-2xl p-6">
+                <h2 class="text-sm uppercase tracking-wider text-slate-400 font-semibold mb-4">Active Model Pipeline</h2>
+
+                <div class="space-y-4">
+                    <div class="p-4 rounded-xl bg-slate-950/70 border border-slate-800">
+                        <span class="text-xs text-slate-400 block">Detected Category</span>
+                        <span id="detCategory" class="text-2xl font-extrabold text-slate-200">None</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                            <span class="text-xs text-slate-400 block">Detected Class</span>
+                            <span id="detLabel" class="text-base font-bold text-emerald-400">None</span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                            <span class="text-xs text-slate-400 block">Confidence</span>
+                            <span id="detConf" class="text-base font-bold text-cyan-400">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Target Animals Alert Card -->
+            <div class="glass rounded-2xl p-6">
+                <h2 class="text-sm uppercase tracking-wider text-slate-400 font-semibold mb-2">Cloud Alert Trigger Species</h2>
+                <p class="text-xs text-slate-400 mb-3">
+                    Detecting any of these updates <code class="text-amber-300">51-update.php</code> as <strong class="text-white">animal</strong>:
+                </p>
+
+                <div class="flex flex-wrap gap-2 mb-4">
+                    {% for animal in target_animals %}
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 capitalize">
+                        {{ animal }}
+                    </span>
+                    {% endfor %}
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                    <span class="text-[11px] uppercase tracking-wider text-slate-500 block mb-1">Last 51-update.php Status</span>
+                    <p id="apiUpdateStatus" class="text-xs text-emerald-300 font-mono break-words">
+                        No alert sent yet
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        let statusInterval = null;
+
+        async function startStream() {
+            const startBtn = document.getElementById("startBtn");
+            const stopBtn = document.getElementById("stopBtn");
+            const statusText = document.getElementById("statusText");
+
+            startBtn.disabled = true;
+            statusText.textContent = "Connecting to ESP32-CAM ({{ esp32_ip }})...";
+
+            try {
+                const res = await fetch("/api/stream/start", { method: "POST" });
+                const data = await res.json();
+
+                if (data.ok) {
+                    const img = document.getElementById("videoStream");
+                    const placeholder = document.getElementById("placeholderBox");
+                    // Cache-buster query param forces fresh MJPEG stream connection
+                    img.src = "/video_feed?t=" + new Date().getTime();
+                    img.classList.remove("hidden");
+                    placeholder.classList.add("hidden");
+
+                    stopBtn.disabled = false;
+                    statusText.textContent = data.message;
+                    startPollingStatus();
+                } else {
+                    startBtn.disabled = false;
+                    statusText.textContent = data.message || "Failed to connect ESP32-CAM.";
+                }
+            } catch (err) {
+                startBtn.disabled = false;
+                statusText.textContent = "Connection error: " + err;
+            }
+        }
+
+        async function stopStream() {
+            const startBtn = document.getElementById("startBtn");
+            const stopBtn = document.getElementById("stopBtn");
+            const img = document.getElementById("videoStream");
+            const placeholder = document.getElementById("placeholderBox");
+
+            stopPollingStatus();
+            await fetch("/api/stream/stop", { method: "POST" });
+
+            img.src = "";
+            img.classList.add("hidden");
+            placeholder.classList.remove("hidden");
+
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            document.getElementById("statusText").textContent = "Camera Stopped";
+            document.getElementById("detCategory").textContent = "None";
+            document.getElementById("detLabel").textContent = "None";
+            document.getElementById("detConf").textContent = "0%";
+        }
+
+        function startPollingStatus() {
+            if (statusInterval) clearInterval(statusInterval);
+            statusInterval = setInterval(async () => {
+                try {
+                    const res = await fetch("/api/stream/status");
+                    const data = await res.json();
+
+                    document.getElementById("statusText").textContent = data.status_text;
+                    document.getElementById("detLabel").textContent = data.label;
+                    document.getElementById("detConf").textContent = data.confidence + "%";
+                    document.getElementById("apiUpdateStatus").textContent = data.last_api_response;
+
+                    const catEl = document.getElementById("detCategory");
+                    catEl.textContent = data.category;
+                    if (data.category === "Leaf") {
+                        catEl.className = "text-2xl font-extrabold text-emerald-400";
+                    } else if (data.category === "Animal") {
+                        catEl.className = "text-2xl font-extrabold text-amber-400";
+                    } else {
+                        catEl.className = "text-2xl font-extrabold text-slate-300";
+                    }
+                } catch (e) {}
+            }, 900);
+        }
+
+        function stopPollingStatus() {
+            if (statusInterval) {
+                clearInterval(statusInterval);
+                statusInterval = null;
+            }
+        }
+
+        // Sync UI state if page is refreshed while stream is already active
+        window.addEventListener("DOMContentLoaded", () => {
+            const alreadyRunning = {{ 'true' if is_streaming else 'false' }};
+            if (alreadyRunning) {
+                const img = document.getElementById("videoStream");
+                img.src = "/video_feed?t=" + new Date().getTime();
+                img.classList.remove("hidden");
+                document.getElementById("placeholderBox").classList.add("hidden");
+                document.getElementById("startBtn").disabled = true;
+                document.getElementById("stopBtn").disabled = false;
+                startPollingStatus();
+            }
+        });
+    </script>
+</body>
+</html>

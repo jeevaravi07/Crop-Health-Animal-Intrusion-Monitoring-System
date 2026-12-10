@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Authentication | AgroGuard AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: radial-gradient(circle at top right, #0f172a, #020617 75%);
+            min-height: 100vh;
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.58);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+        }
+        .glow-ring {
+            box-shadow: 0 25px 60px -15px rgba(16, 185, 129, 0.16), 0 0 0 1px rgba(148, 163, 184, 0.1);
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- Top Header -->
+    <header class="px-6 py-4 flex justify-between items-center border-b border-slate-800/60">
+        <a href="/" class="flex items-center space-x-2 text-lg font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+            <span>← AgroGuard AI</span>
+        </a>
+        <span class="text-xs px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-slate-400">
+            Secure Portal
+        </span>
+    </header>
+
+    <!-- Single Centered Auth Card -->
+    <main class="max-w-md w-full mx-auto px-6 py-12">
+
+        {% if error %}
+        <div class="mb-6 p-4 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-sm text-center font-medium">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        {% if success %}
+        <div class="mb-6 p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-sm text-center font-medium">
+            {{ success }}
+        </div>
+        {% endif %}
+
+        <div class="glass glow-ring rounded-3xl p-8 sm:p-10 relative overflow-hidden">
+            <!-- Subtle Ambient Top Accent Bar -->
+            <div id="topAccentBar" class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 transition-all duration-300"></div>
+
+            <!-- ==================== LOGIN VIEW (DEFAULT) ==================== -->
+            <div id="loginSection">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xl mb-4">
+                        🌱
+                    </div>
+                    <h1 class="text-2xl font-bold text-white tracking-tight">Welcome Back</h1>
+                    <p class="text-xs text-slate-400 mt-1.5">
+                        Sign in to access ESP32-CAM Live Stream & Telemetry
+                    </p>
+                </div>
+
+                <form action="/login" method="POST" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                            Username
+                        </label>
+                        <input
+                            type="text"
+                            name="username"
+                            required
+                            autocomplete="username"
+                            placeholder="Enter your username"
+                            class="w-full px-4 py-3.5 rounded-xl bg-slate-950/75 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 transition"
+                        />
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                            Password
+                        </label>
+                        <input
+                            type="password"
+                            name="password"
+                            required
+                            autocomplete="current-password"
+                            placeholder="Enter your password"
+                            class="w-full px-4 py-3.5 rounded-xl bg-slate-950/75 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 transition"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/25 hover:opacity-95 active:scale-[0.99] transition cursor-pointer"
+                    >
+                        Login to Dashboard →
+                    </button>
+                </form>
+
+                <!-- Bottom Switch Link to Register -->
+                <div class="mt-7 pt-6 border-t border-slate-800/80 text-center">
+                    <p class="text-sm text-slate-400">
+                        Don't have an account?
+                        <button
+                            type="button"
+                            onclick="showAuthMode('register')"
+                            class="text-cyan-400 hover:text-cyan-300 font-semibold underline underline-offset-4 ml-1 transition cursor-pointer"
+                        >
+                            Create Account
+                        </button>
+                    </p>
+                </div>
+            </div>
+
+            <!-- ==================== REGISTER VIEW (HIDDEN INITIALLY) ==================== -->
+            <div id="registerSection" class="hidden">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 text-xl mb-4">
+                        ✨
+                    </div>
+                    <h1 class="text-2xl font-bold text-white tracking-tight">Create Account</h1>
+                    <p class="text-xs text-slate-400 mt-1.5">
+                        Quick registration — any username & password allowed
+                    </p>
+                </div>
+
+                <form action="/register" method="POST" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                            Choose Username
+                        </label>
+                        <input
+                            type="text"
+                            name="username"
+                            required
+                            autocomplete="username"
+                            placeholder="Create a username"
+                            class="w-full px-4 py-3.5 rounded-xl bg-slate-950/75 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/50 transition"
+                        />
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                            Choose Password
+                        </label>
+                        <input
+                            type="password"
+                            name="password"
+                            required
+                            autocomplete="new-password"
+                            placeholder="Create any password"
+                            class="w-full px-4 py-3.5 rounded-xl bg-slate-950/75 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/50 transition"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/25 hover:opacity-95 active:scale-[0.99] transition cursor-pointer"
+                    >
+                        Register Account →
+                    </button>
+                </form>
+
+                <!-- Bottom Switch Link back to Login -->
+                <div class="mt-7 pt-6 border-t border-slate-800/80 text-center">
+                    <p class="text-sm text-slate-400">
+                        Already have an account?
+                        <button
+                            type="button"
+                            onclick="showAuthMode('login')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-4 ml-1 transition cursor-pointer"
+                        >
+                            Sign In
+                        </button>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-500">
+        Protected Session Access • AgroGuard AI
+    </footer>
+
+    <script>
+        function showAuthMode(mode) {
+            const loginSec = document.getElementById("loginSection");
+            const regSec = document.getElementById("registerSection");
+            const bar = document.getElementById("topAccentBar");
+
+            if (mode === "register") {
+                loginSec.classList.add("hidden");
+                regSec.classList.remove("hidden");
+                bar.className = "absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400 transition-all duration-300";
+            } else {
+                regSec.classList.add("hidden");
+                loginSec.classList.remove("hidden");
+                bar.className = "absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 transition-all duration-300";
+            }
+        }
+    </script>
+</body>
+</html>
