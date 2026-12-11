@@ -28,7 +28,6 @@ IMAGE_SIZE = 640
 
 EXPECTED_ANIMALS = {"dog", "cat", "horse", "deer", "sheep", "elephant"}
 
-
 def resolve_device() -> str | int:
     if torch.cuda.is_available():
         print(f"[INFO] Using CUDA GPU: {torch.cuda.get_device_name(0)}")
@@ -38,7 +37,6 @@ def resolve_device() -> str | int:
         return "mps"
     print("[WARNING] No GPU detected. Training on CPU (this will be slower).")
     return "cpu"
-
 
 def prepare_data_yaml(dataset_dir: Path, model_key: str) -> Path:
     """
@@ -103,7 +101,6 @@ def prepare_data_yaml(dataset_dir: Path, model_key: str) -> Path:
 
     return resolved_yaml
 
-
 def train_single_model(model_key: str, epochs: int, batch: int, imgsz: int, device: str | int):
     cfg = MODELS_CONFIG[model_key]
     print("\n" + "=" * 60)
@@ -134,7 +131,6 @@ def train_single_model(model_key: str, epochs: int, batch: int, imgsz: int, devi
     shutil.copy2(best_weights, cfg["output_weights"])
     print(f"[SUCCESS] Copied trained weights -> {cfg['output_weights'].resolve()}")
 
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train Leaf and Animal YOLO models")
     parser.add_argument(
@@ -147,7 +143,6 @@ if __name__ == "__main__":
     parser.add_argument("--batch", type=int, default=BATCH_SIZE, help="Batch size (reduce to 8 if out of VRAM)")
     parser.add_argument("--imgsz", type=int, default=IMAGE_SIZE, help="Input image size")
     args = parser.parse_args()
-
     compute_device = resolve_device()
 
     targets = ["leaf", "animal"] if args.target == "both" else [args.target]
@@ -159,5 +154,4 @@ if __name__ == "__main__":
             imgsz=args.imgsz,
             device=compute_device,
         )
-
     print("\n[DONE] All requested models trained and saved. You can now run your Flask app.")
