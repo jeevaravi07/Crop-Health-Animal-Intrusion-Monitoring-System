@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import os
 import time
 import json
@@ -7,7 +6,6 @@ import sqlite3
 import threading
 from datetime import datetime
 from typing import Optional, Tuple
-
 import cv2
 import torch
 import requests
@@ -23,9 +21,6 @@ from flask import (
     jsonify,
 )
 
-# ==========================================
-# CONFIGURATION - ESP32-CAM ONLY
-# ==========================================
 ESP32_IP = "http://192.168.1.2"
 ESP32_STREAM_CANDIDATES = [
     f"{ESP32_IP}:81/stream",
@@ -47,17 +42,10 @@ ANIMAL_REFRESH_INTERVAL_SEC = 3.0
 
 DB_PATH = "project_data.db"
 
-# ==========================================
-# FLASK & SESSION SETUP
-# ==========================================
 app = Flask(__name__)
 app.secret_key = "agroguard-super-secret-session-key"
 os.makedirs("templates", exist_ok=True)
 
-
-# ==========================================
-# DATABASE INITIALIZATION (SQLite)
-# ==========================================
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
@@ -87,13 +75,8 @@ def init_db():
     conn.commit()
     conn.close()
 
-
 init_db()
 
-
-# ==========================================
-# SMART YOLO LOADER
-# ==========================================
 def load_smart_yolo(model_path: str, conf_thresh: float):
     try:
         model = YOLO(model_path)
@@ -112,11 +95,9 @@ def load_smart_yolo(model_path: str, conf_thresh: float):
             return ("v5", model)
         raise e
 
-
 LEAF_MODEL = load_smart_yolo(LEAF_MODEL_PATH, CONF_THRESHOLD)
 ANIMAL_MODEL = load_smart_yolo(ANIMAL_MODEL_PATH, CONF_THRESHOLD)
 print("[INFO] Both models loaded successfully.")
-
 
 def run_single_model(model_tuple, frame, conf_thresh: float):
     version, model = model_tuple
@@ -148,10 +129,6 @@ def run_single_model(model_tuple, frame, conf_thresh: float):
             return True, annotated_bgr, label_name, top_conf
         return False, frame, None, 0.0
 
-
-# ==========================================
-# GLOBAL ESP32-CAM & DETECTION STATE
-# ==========================================
 class CameraManager:
     def __init__(self):
         self.cap: Optional[cv2.VideoCapture] = None
@@ -211,12 +188,9 @@ class CameraManager:
             self.detected_label = "None"
             self.detected_conf = 0.0
             self.last_animal_seen_time = 0.0
-
         send_remote_status_async("none", "none")
 
-
 cam_manager = CameraManager()
-
 
 def send_remote_status_async(status_value: str, species_value: str = "none"):
     def _worker():
@@ -234,9 +208,7 @@ def send_remote_status_async(status_value: str, species_value: str = "none"):
             except Exception as e:
                 cam_manager.last_api_response = f"Update failed ({status_value}): {str(e)}"
                 print("[API ERROR]", e)
-
     threading.Thread(target=_worker, daemon=True).start()
-
 
 def remote_state_watchdog():
     while True:
@@ -266,7 +238,6 @@ threading.Thread(target=remote_state_watchdog, daemon=True).start()
 def process_exclusive_frame(frame):
     now = time.time()
 
-    # 1. Check Leaf Model first
     leaf_found, annotated, label, conf = run_single_model(
         LEAF_MODEL, frame, CONF_THRESHOLD
     )
