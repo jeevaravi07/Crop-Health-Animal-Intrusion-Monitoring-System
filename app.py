@@ -35,11 +35,9 @@ UPDATE_API_URL = "https://aislyntech.com/Asy/51-update.php"
 LEAF_MODEL_PATH = "leaf_best.pt"
 ANIMAL_MODEL_PATH = "animal_best.pt"
 CONF_THRESHOLD = 0.55
-
 TARGET_ANIMALS = {"dog", "cat", "horse", "deer", "sheep", "elephant"}
 NO_DETECTION_TIMEOUT_SEC = 2.0
 ANIMAL_REFRESH_INTERVAL_SEC = 3.0
-
 DB_PATH = "project_data.db"
 
 app = Flask(__name__)
@@ -94,7 +92,6 @@ def load_smart_yolo(model_path: str, conf_thresh: float):
             model.conf = conf_thresh
             return ("v5", model)
         raise e
-
 LEAF_MODEL = load_smart_yolo(LEAF_MODEL_PATH, CONF_THRESHOLD)
 ANIMAL_MODEL = load_smart_yolo(ANIMAL_MODEL_PATH, CONF_THRESHOLD)
 print("[INFO] Both models loaded successfully.")
@@ -227,13 +224,10 @@ def remote_state_watchdog():
                     send_remote_status_async("none", "none")
         except Exception as e:
             print("[WATCHDOG WARNING]", e)
-
         time.sleep(0.25)
-
 
 send_remote_status_async("none", "none")
 threading.Thread(target=remote_state_watchdog, daemon=True).start()
-
 
 def process_exclusive_frame(frame):
     now = time.time()
@@ -254,7 +248,6 @@ def process_exclusive_frame(frame):
             send_remote_status_async("none", "none")
         return annotated
 
-    # 2. Check Animal Model
     animal_found, annotated, label, conf = run_single_model(
         ANIMAL_MODEL, frame, CONF_THRESHOLD
     )
