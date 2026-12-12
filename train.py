@@ -7,7 +7,6 @@ import torch
 from ultralytics import YOLO
 
 DATASET_ROOT = Path("dataset")
-
 MODELS_CONFIG = {
     "leaf": {
         "dataset_dir": DATASET_ROOT / "leaf",
@@ -25,9 +24,7 @@ BASE_MODEL = "yolo11n.pt"
 EPOCHS = 50
 BATCH_SIZE = 16
 IMAGE_SIZE = 640
-
 EXPECTED_ANIMALS = {"dog", "cat", "horse", "deer", "sheep", "elephant"}
-
 def resolve_device() -> str | int:
     if torch.cuda.is_available():
         print(f"[INFO] Using CUDA GPU: {torch.cuda.get_device_name(0)}")
@@ -87,7 +84,6 @@ def prepare_data_yaml(dataset_dir: Path, model_key: str) -> Path:
                 f"[WARNING] None of your animal classes {class_list} match "
                 f"TARGET_ANIMALS {sorted(EXPECTED_ANIMALS)} in app.py!"
             )
-
     resolved_yaml = dataset_dir / "data_resolved.yaml"
     resolved_data = {
         "path": str(dataset_dir.resolve()),
@@ -98,7 +94,6 @@ def prepare_data_yaml(dataset_dir: Path, model_key: str) -> Path:
     }
     with open(resolved_yaml, "w", encoding="utf-8") as f:
         yaml.safe_dump(resolved_data, f, sort_keys=False)
-
     return resolved_yaml
 
 def train_single_model(model_key: str, epochs: int, batch: int, imgsz: int, device: str | int):
@@ -108,7 +103,6 @@ def train_single_model(model_key: str, epochs: int, batch: int, imgsz: int, devi
     print("=" * 60)
 
     resolved_yaml = prepare_data_yaml(cfg["dataset_dir"], model_key)
-
     model = YOLO(BASE_MODEL)
     results = model.train(
         data=str(resolved_yaml),
@@ -127,7 +121,6 @@ def train_single_model(model_key: str, epochs: int, batch: int, imgsz: int, devi
     best_weights = Path(results.save_dir) / "weights" / "best.pt"
     if not best_weights.exists():
         raise RuntimeError(f"Training finished, but {best_weights} was not generated.")
-
     shutil.copy2(best_weights, cfg["output_weights"])
     print(f"[SUCCESS] Copied trained weights -> {cfg['output_weights'].resolve()}")
 
@@ -144,7 +137,6 @@ if __name__ == "__main__":
     parser.add_argument("--imgsz", type=int, default=IMAGE_SIZE, help="Input image size")
     args = parser.parse_args()
     compute_device = resolve_device()
-
     targets = ["leaf", "animal"] if args.target == "both" else [args.target]
     for target in targets:
         train_single_model(
