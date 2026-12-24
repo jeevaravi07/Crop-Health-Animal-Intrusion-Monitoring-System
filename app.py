@@ -288,7 +288,6 @@ def process_exclusive_frame(frame):
 
     return frame
 
-
 def generate_mjpeg():
     while cam_manager.is_streaming:
         try:
@@ -319,13 +318,9 @@ def generate_mjpeg():
             print(f"[STREAM WARNING] Frame error: {e}")
             time.sleep(0.05)
 
-
-# ==========================================
 # AUTHENTICATION HELPER
-# ==========================================
 def get_current_user() -> Optional[str]:
     return session.get("user")
-
 
 def get_all_telemetry_logs():
     conn = sqlite3.connect(DB_PATH)
@@ -356,21 +351,16 @@ def get_all_telemetry_logs():
         for r in rows
     ]
 
-
-# ==========================================
 # PAGE ROUTES
-# ==========================================
 @app.route("/", methods=["GET"])
 def index_page():
     return render_template("index.html", user=get_current_user())
-
 
 @app.route("/auth", methods=["GET"])
 def auth_page():
     if get_current_user():
         return redirect(url_for("stream_page"))
     return render_template("auth.html", error=None, success=None)
-
 
 @app.route("/login", methods=["POST"])
 def login_submit():
@@ -395,7 +385,6 @@ def login_submit():
         error="Invalid username or password.",
         success=None,
     )
-
 
 @app.route("/register", methods=["POST"])
 def register_submit():
@@ -430,13 +419,11 @@ def register_submit():
             success=None,
         )
 
-
 @app.route("/logout", methods=["GET"])
 def logout():
     cam_manager.stop()
     session.clear()
     return redirect(url_for("auth_page"))
-
 
 @app.route("/stream", methods=["GET"])
 def stream_page():
@@ -451,7 +438,6 @@ def stream_page():
         is_streaming=cam_manager.is_streaming,
         target_animals=sorted(list(TARGET_ANIMALS)),
     )
-
 
 @app.route("/analysis", methods=["GET"])
 def analysis_page():
@@ -470,10 +456,7 @@ def analysis_page():
         latest=latest,
     )
 
-
-# ==========================================
-# STREAM & API CONTROL ENDPOINTS (PROTECTED)
-# ==========================================
+# STREAM & API CONTROL ENDPOINTS
 @app.route("/api/stream/start", methods=["POST"])
 def api_start_stream():
     if not get_current_user():
@@ -489,7 +472,6 @@ def api_stop_stream():
     cam_manager.stop()
     return jsonify({"ok": True, "message": "ESP32-CAM disconnected.", "is_streaming": False})
 
-
 @app.route("/api/stream/status", methods=["GET"])
 def api_stream_status():
     if not get_current_user():
@@ -504,7 +486,6 @@ def api_stream_status():
         "last_api_response": cam_manager.last_api_response,
     })
 
-
 @app.route("/video_feed", methods=["GET"])
 def video_feed():
     if not get_current_user():
@@ -514,14 +495,12 @@ def video_feed():
         mimetype="multipart/x-mixed-replace; boundary=frame",
     )
 
-
 @app.route("/api/fetch_remote", methods=["GET"])
 def api_fetch_remote():
     if not get_current_user():
         return jsonify({"ok": False, "message": "Unauthorized"}), 401
 
     try:
-        # Cache-bust query param ensures fresh response every 2 seconds
         resp = requests.get(GET_API_URL, params={"_t": int(time.time() * 1000)}, timeout=5)
         payload = resp.json()
 
@@ -546,7 +525,6 @@ def api_fetch_remote():
         conn = sqlite3.connect(DB_PATH)
         cur = conn.cursor()
 
-        # Compare against the most recently stored row to detect any new record or changed value
         cur.execute("""
             SELECT record_id, temp, hum, light, ultrasonic1, ultrasonic2,
                    motion, moisture, pump_status, object_status, created_at
@@ -595,7 +573,6 @@ def api_fetch_remote():
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
-
 @app.route("/api/delete_logs", methods=["POST"])
 def api_delete_logs():
     if not get_current_user():
@@ -607,7 +584,6 @@ def api_delete_logs():
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "message": "All fetched records deleted."})
-
 
 if __name__ == "__main__":
     print("\n====================================================")
