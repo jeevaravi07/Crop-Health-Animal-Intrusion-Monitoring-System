@@ -28,8 +28,8 @@ ESP32_STREAM_CANDIDATES = [
     ESP32_IP,
 ]
 
-GET_API_URL = "https://aislyntech.com/Asy/49-get.php"
-UPDATE_API_URL = "https://aislyntech.com/Asy/51-update.php"
+GET_API_URL = "https:get.php"
+UPDATE_API_URL = "https:update.php"
 
 LEAF_MODEL_PATH = "leaf_best.pt"
 ANIMAL_MODEL_PATH = "animal_best.pt"
