@@ -74,27 +74,6 @@ def init_db():
 
 init_db()
 
-def load_smart_yolo(model_path: str, conf_thresh: float):
-    try:
-        model = YOLO(model_path)
-        print(f"[INFO] {model_path} loaded as YOLOv8/v11.")
-        return ("v8", model)
-    except TypeError as e:
-        if "YOLOv5" in str(e):
-            print(f"[INFO] {model_path} detected as YOLOv5. Loading via torch.hub...")
-            model = torch.hub.load(
-                "ultralytics/yolov5",
-                "custom",
-                path=model_path,
-                trust_repo=True,
-            )
-            model.conf = conf_thresh
-            return ("v5", model)
-        raise e
-LEAF_MODEL = load_smart_yolo(LEAF_MODEL_PATH, CONF_THRESHOLD)
-ANIMAL_MODEL = load_smart_yolo(ANIMAL_MODEL_PATH, CONF_THRESHOLD)
-print("[INFO] Both models loaded successfully.")
-
 def run_single_model(model_tuple, frame, conf_thresh: float):
     version, model = model_tuple
 
@@ -124,6 +103,27 @@ def run_single_model(model_tuple, frame, conf_thresh: float):
             label_name = str(model.names[top_cls])
             return True, annotated_bgr, label_name, top_conf
         return False, frame, None, 0.0
+
+def load_smart_yolo(model_path: str, conf_thresh: float):
+    try:
+        model = YOLO(model_path)
+        print(f"[INFO] {model_path} loaded as YOLOv8/v11.")
+        return ("v8", model)
+    except TypeError as e:
+        if "YOLOv5" in str(e):
+            print(f"[INFO] {model_path} detected as YOLOv5. Loading via torch.hub...")
+            model = torch.hub.load(
+                "ultralytics/yolov5",
+                "custom",
+                path=model_path,
+                trust_repo=True,
+            )
+            model.conf = conf_thresh
+            return ("v5", model)
+        raise e
+LEAF_MODEL = load_smart_yolo(LEAF_MODEL_PATH, CONF_THRESHOLD)
+ANIMAL_MODEL = load_smart_yolo(ANIMAL_MODEL_PATH, CONF_THRESHOLD)
+print("[INFO] Both models loaded successfully.")
 
 class CameraManager:
     def __init__(self):
