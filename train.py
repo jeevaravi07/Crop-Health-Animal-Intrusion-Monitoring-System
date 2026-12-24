@@ -25,6 +25,7 @@ EPOCHS = 50
 BATCH_SIZE = 16
 IMAGE_SIZE = 640
 EXPECTED_ANIMALS = {"dog", "cat", "horse", "deer", "sheep", "elephant"}
+
 def resolve_device() -> str | int:
     if torch.cuda.is_available():
         print(f"[INFO] Using CUDA GPU: {torch.cuda.get_device_name(0)}")
