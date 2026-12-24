@@ -1,13 +1,12 @@
 from __future__ import annotations
 import os
-import time
-import json
+import time  
+import torch
+import json  import cv2
 import sqlite3
 import threading
 from datetime import datetime
 from typing import Optional, Tuple
-import cv2
-import torch
 import requests
 from ultralytics import YOLO
 from flask import (
